@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>フレンダピック図鑑</title>
+<meta name="description" content="ポケモンフレンダのピックを2人で記録する、非公式のコレクション帳">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#E3350D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="フレンダ図鑑">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<header class="top">
+<div class="dex-band"><div class="wrap dex-in">
+  <div class="top-row">
+    <div class="brand"><span class="emblem" aria-hidden="true"><i class="pxball"></i></span><div><p class="eyebrow">ポケモンフレンダ</p><h1>フレンダピック図鑑</h1></div></div>
+    <button class="snd" id="snd" type="button" aria-pressed="true"></button>
+  </div>
+  <div class="total screen">
+    <div class="total-row"><span>ぜんぶのコレクション</span><div class="total-num" id="total-num">0<small>/ 0</small></div></div>
+    <div class="bar" aria-hidden="true"><i id="total-bar"></i></div>
+    <p class="today-line" id="today-line" hidden></p>
+    <details class="rates" id="rates"><summary>だんごとの入手率</summary><div class="rate-grid" id="rate-grid"></div><p class="rate-note">タップでそのだんへ。＊ワンダーとスペシャルは、図鑑にのっているピックの中での割合です。</p></details>
+    <div class="people" id="people" role="group" aria-label="いまの人"></div>
+    <p class="people-note">いまの人をタップで切りかえ。「まとめてゲット」は、いまの人のピックになります。</p>
+  </div>
+  <label class="search" for="q">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+    <input id="q" type="search" placeholder="ポケモンの名前でさがす（ひらがなでもOK）" autocomplete="off" enterkeyhint="search">
+  </label>
+</div></div>
+</header>
+
+<nav class="tabs" aria-label="だん">
+  <div class="tabs-in wrap" id="tabs" role="tablist"></div>
+</nav>
+
+<main class="wrap" id="main"></main>
+
+<footer class="wrap">
+  <p class="status" id="status"><i></i>読みこみ中…</p>
+  <div class="backup"><button class="mini-btn" id="backup-out" type="button">JSONを書き出す</button><label class="mini-btn" for="backup-in">JSONを読みこむ</label><input type="file" id="backup-in" accept=".json,application/json"></div>
+  <p>ピックの一覧は、公式サイトと<a href="https://pokearcade.jp/">ポケモンフレンダ攻略WIKI</a>をもとに作りました（2026年12月24日時点）。足りないピックは各だんの「ピックを追加」から増やせます。</p>
+  <p>ファンが作った非公式のコレクション帳です。</p>
+</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="ピックのくわしい情報" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="fx" id="fx" hidden>
+  <div class="fx-flash" aria-hidden="true"></div>
+  <div class="fx-shower" aria-hidden="true"></div>
+  <div class="fx-stage">
+    <div class="fx-rays" aria-hidden="true"></div>
+    <div class="fx-aura" aria-hidden="true"></div>
+    <div class="fx-card"><div class="fx-face fx-gray"></div><div class="fx-face fx-color"></div><div class="fx-shine"></div><div class="fx-glints" aria-hidden="true"></div></div>
+    <div class="fx-burst"></div>
+    <div class="fx-orb" aria-hidden="true"><i class="pxball"></i></div>
+    <div class="fx-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="fx-parts" aria-hidden="true"></div>
+  </div>
+  <div class="fx-caption" aria-live="polite"><div class="fx-tier"></div><div class="fx-get">ゲット！</div><div class="fx-name"></div><div class="fx-sub"></div></div>
+  <div class="fx-hint">タップでとじる</div>
+</div>
+
+<div class="selbar" id="selbar" hidden></div>
+<div class="fx bfx" id="bfx" hidden>
+  <div class="fx-flash" aria-hidden="true"></div>
+  <div class="fx-shower" aria-hidden="true"></div>
+  <div class="bfx-stage">
+    <div class="fx-rays" aria-hidden="true"></div>
+    <div class="bfx-cards"></div>
+    <div class="fx-burst"></div>
+    <div class="fx-orb" aria-hidden="true"><i class="pxball"></i></div>
+    <div class="fx-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="fx-parts" aria-hidden="true"></div>
+  </div>
+  <div class="fx-caption" aria-live="polite"><div class="fx-tier"></div><div class="fx-get">まとめてゲット！</div><div class="fx-name"></div><div class="fx-sub"></div></div>
+  <div class="fx-hint">タップでとじる</div>
+</div>
+
+<div class="cele" id="cele" hidden>
+  <canvas id="cele-c" aria-hidden="true"></canvas>
+  <div class="cele-box" aria-live="polite"><p class="cele-set"></p><p class="cele-big">コンプリート！</p><p class="cele-sub"></p><p class="cele-hint">タップでとじる</p></div>
+</div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
