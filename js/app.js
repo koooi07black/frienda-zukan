@@ -1,5 +1,6 @@
 /* フレンダピック図鑑の画面。所持データの読み書きは storage.js、ピックの一覧は picks.json */
 import {store, todayISO} from "./storage.js";
+import {initPhoto} from "./photo.js";
 const SETS = [
   {"key": "xt3", "name": "エクストレジャー3だん", "short": "XT3", "period": "2026.11.26〜", "live": true, "url": "https://pokemonfrienda.com/new/xt3.html"},
   {"key": "xt2", "name": "エクストレジャー2だん", "short": "XT2", "period": "2026.9.17〜11.25", "url": "https://pokemonfrienda.com/new/xt2.html"},
@@ -411,16 +412,17 @@ async function doGet(p, who){
   afterGet(p, wasComplete);
 }
 const RANK = {S:9, E:8, T:7, L:6, W:5, C:4, A:3, P:2, N:1, X:1};
-async function batchGet(){
-  if (fxBusy) return;
-  const list = Array.from(ui.sel).map(findPick).filter(Boolean);
-  if (!list.length) return;
-  const w = ui.who;
+const batchGet = () => getMany(Array.from(ui.sel).map(findPick).filter(Boolean), ui.who);
+// the same pick may be in the list more than once (two of the same in a photo)
+async function getMany(list, w){
+  if (fxBusy || !list.length) return;
+  ui.who = w; saveUI();
   if (list.length === 1) { ui.sel.clear(); render(); await doGet(list[0], w); return; }
   const sets = Array.from(new Set(list.map(p => p.set)));
   const wasComplete = new Map(sets.map(k => [k, completeOf(k)]));
-  const firsts = list.filter(p => cnt(p.id) === 0).length;
-  store.setCounts(list.map(p => ({who:w, id:p.id, count:pc(p.id, w) + 1})));
+  const each = new Map(); for (const p of list) each.set(p.id, (each.get(p.id) || 0) + 1);
+  const firsts = [...each.keys()].filter(id => cnt(id) === 0).length;
+  store.setCounts([...each].map(([id, n]) => ({who:w, id, count:pc(id, w) + n})));
   ui.sel.clear();
   renderSelbar();
   await runBatchFx(list, w, firsts);
@@ -1143,6 +1145,7 @@ paintSnd();
 renderStatus();
 $("#backup-out").addEventListener("click", exportFile);
 $("#backup-in").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); });
+initPhoto({$, esc, kata, sheet, openSheet, closeSheet, toast, findPick, allPicks:() => SETS.flatMap(s => picksOf(s.key)), faceInner, bodyCls, ui, PNAME, PEOPLE, pc, getMany});
 async function start(){
   try { await loadPicks(); } catch(e) { console.error(e); $("#status").textContent = "ピックの一覧を読みこめませんでした。ページを開きなおしてね。"; return; }
   try { await store.load({onChange(){ render(); if (ui.sheetId) refreshDetail(); }, onError(){ toast("保存できませんでした。空き容量やプライベートブラウズを確認してね", 4500); }}); }

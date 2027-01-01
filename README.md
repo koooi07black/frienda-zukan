@@ -10,6 +10,9 @@
 | `js/storage.js` | 所持データの読み書き（保存先を変えるときはここだけ） |
 | `picks.json` | ピックの一覧 |
 | `manifest.json` / `sw.js` / `icons/` | ホーム画面用の設定、オフライン対応 |
+| `js/photo.js` / `js/vision.js` / `js/vision-worker.js` | 写真でゲット（画面 / 見分け / 裏で動かす部分） |
+| `pick-vision.bin` | 見分け用の数字のデータ（画像は入っていない） |
+| `tools/build_vision.py` | `pick-vision.bin` を作りなおす道具 |
 | `tools/import_picks.py` | 公式ページのHTMLから `picks.json` へ取りこむ道具 |
 
 パスはすべて相対パスなので、`https://ユーザー名.github.io/リポジトリ名/` でもそのまま動きます。
@@ -47,6 +50,18 @@ python tools/import_picks.py page.html --write
 ```
 
 1つ目はためすだけ、2つ目で書きこみます。画像はダウンロードせず、URLだけを記録します。
+
+## 写真でゲット
+
+写真の中のピックを見つけて、`picks.json` のどれかを見分けます。計算はすべてスマホの中で行い、写真は保存も送信もしません。
+
+新しい弾を足したら、見分けデータも作りなおします。
+
+```
+python tools/build_vision.py 作業フォルダ
+```
+
+作業フォルダには公式画像を一時保存します。リポジトリの外を指定して、終わったら消してください。
 
 ## 所持データ
 

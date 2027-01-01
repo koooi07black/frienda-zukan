@@ -1,5 +1,5 @@
 /* 電波がなくても ひらけるようにする。つながるときは いつも新しいファイルを使う */
-const NAME='frienda-zukan-v2',FILES=['./','./css/style.css','./js/app.js','./js/storage.js','./picks.json','./manifest.json','./icons/icon-192.png','./icons/apple-touch-icon.png'];
+const NAME='frienda-zukan-v3',FILES=['./','./css/style.css','./js/app.js','./js/storage.js','./js/photo.js','./js/vision.js','./js/vision-worker.js','./pick-vision.bin','./picks.json','./manifest.json','./icons/icon-192.png','./icons/apple-touch-icon.png'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 /* 同じドメインに ほかのサイトがあっても消さないよう、自分の名前のものだけ整理する */
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('frienda-zukan-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>clients.claim())));
