@@ -7,7 +7,9 @@
 | ファイル | 中身 |
 | --- | --- |
 | `index.html` / `css/style.css` / `js/app.js` | 画面 |
-| `js/storage.js` | 所持データの読み書き（保存先を変えるときはここだけ） |
+| `js/storage.js` | 所持データの読み書き |
+| `js/sync.js` / `js/share.js` / `js/config.js` | 2人での共有（通信 / 画面 / つなぎ先） |
+| `supabase/setup.sql` | 共有用のデータベースの準備 |
 | `picks.json` | ピックの一覧 |
 | `manifest.json` / `sw.js` / `icons/` | ホーム画面用の設定、オフライン対応 |
 | `js/photo.js` / `js/vision.js` / `js/vision-worker.js` | 写真でゲット（画面 / 見分け / 裏で動かす部分） |
@@ -65,9 +67,13 @@ python tools/build_vision.py 作業フォルダ
 
 ## 所持データ
 
-いまはブラウザの LocalStorage に保存しています。ブラウザのデータを消すと消えるので、画面の下の「JSONを書き出す」でバックアップしてください。iPhoneでは、ホーム画面に入れたものとSafariとで記録が別々です。
+記録はブラウザの LocalStorage に保存しています。ブラウザのデータを消すと消えるので、画面の下の「JSONを書き出す」でバックアップしてください。iPhoneでは、ホーム画面に入れたものとSafariとで記録が別々です。
 
-Supabase へ移すときは、`js/storage.js` の `backend`（`read` / `write` / `watch`）を置きかえます。`write` には、変わった行が `{who, pickId, owned, count, gotAt}` の形で渡ります。
+### 2人で共有
+
+`js/sync.js` が、数秒ごとに Supabase と記録をそろえます。つなぎ先は `js/config.js` に書きます（公開してよい Publishable key だけ。secret キーは書かないこと）。
+
+準備は、`supabase/setup.sql` を Supabase の SQL Editor で1回実行するだけです。結果に、2人の共有コードが出ます。コードを入れた端末だけが、記録を読み書きできます。
 
 ## 権利
 

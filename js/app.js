@@ -1,6 +1,8 @@
 /* フレンダピック図鑑の画面。所持データの読み書きは storage.js、ピックの一覧は picks.json */
 import {store, todayISO} from "./storage.js";
 import {initPhoto} from "./photo.js";
+import {initShare} from "./share.js";
+import {sync} from "./sync.js";
 const SETS = [
   {"key": "xt3", "name": "エクストレジャー3だん", "short": "XT3", "period": "2026.11.26〜", "live": true, "url": "https://pokemonfrienda.com/new/xt3.html"},
   {"key": "xt2", "name": "エクストレジャー2だん", "short": "XT2", "period": "2026.9.17〜11.25", "url": "https://pokemonfrienda.com/new/xt2.html"},
@@ -588,7 +590,7 @@ async function importFile(file){
   if (!incoming) { toast("このファイルは使えません。書き出したJSONを選んでね", 3500); return; }
   ui.sheetId = null;
   const line = PEOPLE.map(P => `${esc((incoming.people[P.k] || {}).name || PDEF[P.k].name)} ${Object.keys(incoming.owned[P.k]).length}しゅるい`).join("・");
-  openSheet(`<div class="grab" aria-hidden="true"></div><div class="stack"><h3 class="plain">バックアップを読みこむ</h3><p>${line}</p><p class="note">いまの記録は、このファイルの中身に入れかわります。</p><div class="row2"><button class="btn danger" data-act="im-yes">入れかえる</button><button class="btn" data-act="close">やめる</button></div></div>`);
+  openSheet(`<div class="grab" aria-hidden="true"></div><div class="stack"><h3 class="plain">バックアップを読みこむ</h3><p>${line}</p><p class="note">いまの記録は、このファイルの中身に入れかわります。${sync.on ? "共有中なので、相手の画面の記録も入れかわります。" : ""}</p><div class="row2"><button class="btn danger" data-act="im-yes">入れかえる</button><button class="btn" data-act="close">やめる</button></div></div>`);
 }
 /* ---------- sound (all tones are synthesized here) ---------- */
 const SFX = {
@@ -1146,11 +1148,17 @@ renderStatus();
 $("#backup-out").addEventListener("click", exportFile);
 $("#backup-in").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); });
 initPhoto({$, esc, kata, sheet, openSheet, closeSheet, toast, findPick, allPicks:() => SETS.flatMap(s => picksOf(s.key)), faceInner, bodyCls, ui, PNAME, PEOPLE, pc, getMany});
+let share = {paint(){}};
+function gotByPartner(list){ // 相手（または別の画面）で増えたピックを知らせる
+  list.slice(0, 40).forEach(g => flashTile(g.id));
+  const p = findPick(list[0].id); if (p && !fxBusy) toast(`${PNAME[list[0].who]}が ${p.name}${list.length > 1 ? ` など${list.length}まい` : ""}を ゲット！`, 3500);
+}
 async function start(){
   try { await loadPicks(); } catch(e) { console.error(e); $("#status").textContent = "ピックの一覧を読みこめませんでした。ページを開きなおしてね。"; return; }
-  try { await store.load({onChange(){ render(); if (ui.sheetId) refreshDetail(); }, onError(){ toast("保存できませんでした。空き容量やプライベートブラウズを確認してね", 4500); }}); }
+  try { await store.load({onChange(){ render(); if (ui.sheetId) refreshDetail(); }, onRemote:gotByPartner, onStatus(s){ share.paint(); if (s === "out") toast("共有がはずれました。もう一度コードを入れてね", 4500); }, onError(){ toast("保存できませんでした。空き容量やプライベートブラウズを確認してね", 4500); }}); }
   catch(e) { console.error(e); toast("前の記録を読みこめませんでした", 4500); }
   buildTabs(); render(); renderStatus();
+  share = initShare({$, esc, sheet, openSheet, closeSheet, toast, PEOPLE, kinds:k => new Set(SETS.flatMap(s => picksOf(s.key)).filter(p => pc(p.id, k) > 0)).size + "しゅるい"});
   document.getElementById("tab-" + ui.set).scrollIntoView({block:"nearest", inline:"center"});
   window.scrollTo(0, 0);
 }

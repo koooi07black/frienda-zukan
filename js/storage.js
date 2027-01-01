@@ -1,14 +1,13 @@
 /* データの読み書きは、ぜんぶこのファイルにまとめています。
-   Supabase に移すときは、下の backend の read / write を置きかえてください。
-   write には全体（doc）のほかに、変わったピックの行（rows）も渡します。
-   rows の1行 = {who, pickId, owned, count, gotAt} なので、そのまま表に upsert できます。 */
+   記録はいつもこの端末に保存し、共有しているときは js/sync.js が Supabase とそろえます。 */
+import {sync} from "./sync.js";
 const KEY = "frienda-zukan-data", UI_KEY = "frienda-zukan-ui";
 const VERSION = 1, WHO = ["a", "b"], MAX = 999;
 
 const backend = {
   async read(){ const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; },
-  async write(doc, rows){ localStorage.setItem(KEY, JSON.stringify(doc)); },
-  // ほかのタブ（Supabase ならほかの人）が書きかえたときに知らせる
+  async write(doc){ localStorage.setItem(KEY, JSON.stringify(doc)); },
+  // ほかのタブが書きかえたときに知らせる
   watch(fn){ addEventListener("storage", e => { if (e.key === KEY) fn(); }); }
 };
 
@@ -46,18 +45,19 @@ function fromOld(d, aliases){
 }
 
 let doc = blank(), onError = () => {};
-async function save(rows = []){
-  try { await backend.write(doc, rows); return true; }
+async function save(){
+  try { await backend.write(doc); sync.poke(); return true; }
   catch(e) { console.error(e); onError(e); return false; }
 }
-const rowOf = (who, id) => ({who, pickId:id, ...(doc.owned[who][id] || {owned:false, count:0, gotAt:""})});
 
 export const store = {
   /* はじめに1回よぶ。onChange はほかのタブで変わったとき、onError は保存できなかったとき */
-  async load({onChange, onError:fail} = {}){
+  async load({onChange, onError:fail, onRemote, onStatus} = {}){
     if (fail) onError = fail;
     doc = clean(await backend.read());
     backend.watch(async () => { doc = clean(await backend.read()); if (onChange) onChange(); });
+    sync.start({get:() => doc, exists:() => localStorage.getItem(KEY) !== null, status:s => onStatus && onStatus(s),
+      async set(next, got){ doc = clean(next); await backend.write(doc); if (onChange) onChange(); if (onRemote && got.length) onRemote(got); }});
   },
   count(who, id){ const r = doc.owned[who][id]; return r ? r.count : 0; },
   gotAt(id){ return WHO.map(w => doc.owned[w][id] && doc.owned[w][id].gotAt).filter(Boolean).sort()[0] || ""; },
@@ -69,7 +69,7 @@ export const store = {
       if (n) doc.owned[who][id] = {owned:true, count:n, gotAt:(old && old.gotAt) || todayISO()};
       else delete doc.owned[who][id];
     }
-    return save(changes.map(c => rowOf(c.who, c.id)));
+    return save();
   },
   orient(id){ return doc.orient[id] || ""; },
   setOrient(id, v){ if (v) doc.orient[id] = v; else delete doc.orient[id]; return save(); },
@@ -80,7 +80,7 @@ export const store = {
     const who = WHO.filter(w => doc.owned[w][id]);
     for (const w of who) delete doc.owned[w][id];
     delete doc.orient[id];
-    return save(who.map(w => rowOf(w, id)));
+    return save();
   },
   people(){ return doc.people; },
   setPeople(p){ doc.people = clean({people:p}).people; return save(); },
@@ -93,8 +93,7 @@ export const store = {
     return null;
   },
   replaceAll(next){
-    const before = doc; doc = clean(next);
-    return save(WHO.flatMap(w => [...new Set([...Object.keys(before.owned[w]), ...Object.keys(doc.owned[w])])].map(id => rowOf(w, id))));
+    doc = clean(next); return save();
   },
 
   /* ---- 画面の設定（この端末だけ） ---- */
